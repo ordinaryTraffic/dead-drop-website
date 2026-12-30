@@ -2,14 +2,170 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ordinary Traffic — Issue One: The Quiet Ledger</title>
+<meta name="description" content="Issue One: The Quiet Ledger — the first issue of Ordinary Traffic.">
 <meta name="robots" content="noindex">
-<title>ordinarytraffic.com — Pages check</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:4rem auto;padding:0 1rem}</style>
+<style>
+/* Self-contained on purpose: this page is served from a three-file branch, so
+   /assets/site.css does not exist there. Palette and type are adapted from the
+   real site so the teaser reads as the same publication, with two deliberate
+   departures: a 34rem measure rather than 46rem and a wider-tracked mast,
+   because this is a centred poster, not an article column. Dark mode follows
+   the system preference instead of the site's persisted toggle. Deleted at
+   launch; see README.md. */
+:root {
+  --paper: #f7f2e7;
+  --ink: #1b1a17;
+  --muted: #6b6455;
+  --rule: #cfc7b4;
+  --accent: #7a2f1d;
+  --max: 34rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #15140f;
+    --ink: #e9e3d3;
+    --muted: #a49c88;
+    --rule: #3a362b;
+    --accent: #d08a6a;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--paper); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  padding: 4rem 1.25rem;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: Iowan Old Style, Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 1.06rem;
+  line-height: 1.65;
+  text-align: center;
+  text-rendering: optimizeLegibility;
+}
+main { max-width: var(--max); }
+.mast {
+  margin: 0 0 2.5rem;
+  font-variant: small-caps;
+  letter-spacing: .3em;
+  text-indent: .3em;
+  font-weight: 700;
+  font-size: .95rem;
+  color: var(--muted);
+}
+.issue {
+  margin: 0 0 .9rem;
+  font-size: 2.1rem;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.issue span { display: block; font-style: italic; font-weight: 400; }
+.band {
+  margin: 0 0 3.25rem;
+  font-variant: small-caps;
+  letter-spacing: .16em;
+  font-size: .8rem;
+  color: var(--muted);
+}
+.doors {
+  margin: 0 0 .55rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--rule);
+}
+.doors .label {
+  display: block;
+  margin-bottom: .35rem;
+  font-variant: small-caps;
+  letter-spacing: .16em;
+  font-size: .8rem;
+  color: var(--muted);
+}
+.ticker {
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+  color: var(--accent);
+}
+.when {
+  margin: 0 0 3.25rem;
+  font-size: .9rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.thesis {
+  margin: 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  font-style: italic;
+  color: var(--muted);
+}
+@media print { body { min-height: 0; display: block; } }
+</style>
 </head>
 <body>
-<h1>Pages is serving</h1>
-<p>Static file, no build step. If you can read this at
-<code>ordinarytraffic.com</code> over HTTPS, the DNS + certificate path works.</p>
+<main>
+<p class="mast">Ordinary Traffic</p>
+<h1 class="issue">Issue One<span>The Quiet Ledger</span></h1>
+<p class="band">Early Experimental Alpha</p>
+<p class="doors" id="doors" hidden>
+  <span class="label">Doors open in</span>
+  <span class="ticker" id="ticker"></span>
+</p>
+<p class="when"><time datetime="2027-01-03T01:14:00Z">2027-01-02 · 20:14 EST</time></p>
+<p class="thesis">The well-blended adversary is ordinary traffic.</p>
+</main>
+<script>
+(function () {
+  // The instant lives in the <time> element above, once. Parse it from there
+  // rather than repeating the literal, so the printed date and the countdown
+  // cannot drift apart.
+  var time = document.querySelector('time[datetime]');
+  var target = time ? Date.parse(time.getAttribute('datetime')) : NaN;
+
+  // tick-text:start
+  function tickText(ms) {
+    if (!(ms > 0)) return null;
+    var mins = Math.floor(ms / 60000);
+    if (mins < 1) return 'less than a minute';
+    var d = Math.floor(mins / 1440);
+    var h = Math.floor((mins % 1440) / 60);
+    var m = mins % 60;
+    var hh = (h < 10 ? '0' : '') + h;
+    var mm = (m < 10 ? '0' : '') + m;
+    return d > 0 ? d + 'd ' + hh + 'h ' + mm + 'm' : hh + 'h ' + mm + 'm';
+  }
+  // tick-text:end
+
+  var doors = document.getElementById('doors');
+  var ticker = document.getElementById('ticker');
+  if (!doors || !ticker || !isFinite(target)) return;
+
+  var shown = null;
+  function render() {
+    // Recomputed from the clock every tick, never decremented: a throttled
+    // background tab (or a device that slept) resumes with the right figure.
+    var text = tickText(target - Date.now());
+    if (text === shown) return;
+    shown = text;
+    if (text === null) {
+      // Past the moment: the ticker goes and the dated line stays. No
+      // "0d 00h 00m" left behind, and no promise the page cannot keep.
+      ticker.textContent = '';
+      doors.hidden = true;
+      return;
+    }
+    ticker.textContent = text;
+    doors.hidden = false;
+  }
+
+  render();
+  setInterval(render, 1000);
+})();
+</script>
 </body>
 </html>
